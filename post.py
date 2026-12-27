@@ -34,7 +34,7 @@ def instagram(v):
     ok(requests.post(f'{g}/{me}/media_publish',data={'creation_id':c,'access_token':tok},timeout=60))
 
 if sys.argv[1]=='hazirla':                    # sırada 4'ten az video varsa yeni üret, eskileri sil
-    if len(L())-min(S.values())<4:subprocess.run([sys.executable,'gen.py','1'],check=True)
+    if len(L())-max(S.values())<4:subprocess.run([sys.executable,'gen.py','1'],check=True)
     for v in L():
         if v['n']<=min(S.values())-240 and os.path.exists('docs/'+v['f']):os.remove('docs/'+v['f'])
 else:
