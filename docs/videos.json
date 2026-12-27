@@ -1,1 +1,1 @@
-[{"n": 1, "lv": 1, "name": "Tek LED", "key": "1-12-[[('R', 1500)], [('L', 2)]]", "f": "videos/devre_001.mp4"}, {"n": 2, "lv": 1, "name": "Tek LED", "key": "1-9-[[('R', 1000)], [('L', 2)]]", "f": "videos/devre_002.mp4"}]
+[{"n": 1, "lv": 1, "name": "Tek LED", "key": "1-12-[[('R', 1500)], [('L', 2)]]", "f": "videos/devre_001.mp4"}, {"n": 2, "lv": 1, "name": "Tek LED", "key": "1-9-[[('R', 1000)], [('L', 2)]]", "f": "videos/devre_002.mp4"}, {"n": 3, "lv": 2, "name": "Seri LED’ler", "key": "2-9-[[('R', 220)], [('L', 2)], [('L', 2)]]", "f": "videos/devre_003.mp4"}]
