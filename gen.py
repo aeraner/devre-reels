@@ -32,7 +32,7 @@ def make(n,used):
             bl=[[('R',a)],[('R',b),('R',c)]];i=V/(a+b*c/(b+c))*1000
             q=('Toplam akım kaç mA?',f'I = {V} / ({a} + {b}∥{c})',f'{tr(i)} mA','Karışık devre')
         key=f'{lv}-{V}-{bl}'
-        if key not in used: return dict(n=n,lv=lv,V=V,bl=bl,q=q,key=key)
+        if key not in used and (lv>2 or 5<=i<=25): return dict(n=n,lv=lv,V=V,bl=bl,q=q,key=key)
     raise SystemExit('Yeni kombinasyon kalmadı')
 
 def part(d,x,y,k,v,on):
