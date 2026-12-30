@@ -7,8 +7,8 @@ def F(s,b=True):
     if (s,b) not in _fc:_fc[s,b]=ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if b else ''}.ttf",s)
     return _fc[s,b]
 BG,WIRE,Y,C,RED,BLUE,WH,EN=(10,16,30),(130,150,180),(255,205,60),(90,220,255),(255,85,85),(80,160,255),(240,245,255),(150,175,215)
-FPS,DUR=30,19
-T_ON,T_A1,T_A2,T_END=4.0,9.0,12.5,15.5           # anahtar, 1. cevap, 2. cevap, kapanış
+FPS,DUR=30,13
+T_ON,T_END=4.0,10.0                               # anahtar, kapanış (cevaplar videoda gösterilmez)
 VF=2                                              # LED üzerindeki gerilim (kabul)
 R=[100,120,150,180,220,270,330,390,470,560,680,820,1000,1200,1500,1800,2200]
 def num(x):
@@ -52,12 +52,12 @@ def _make(n,lv,used):
             i1=(V-VF)/a*1000;i2=(V-VF)/b*1000;i=i1+i2;leds=[i1,i2];top=[];par=[[('R',a),('L',i1)],[('R',b),('L',i2)]]
             name=('Paralel bağlı LED’ler','LEDs in parallel')
             q=[('Soldaki LED’den kaç mA geçer?','How many mA flow through the left LED?',f'I₁ = ({V} − 2) / {a}',val(i1,'mA')),
-               ('Pilden toplam kaç mA çekilir?','What total current is drawn from the battery?',f'I = ({V} − 2)/{a} + ({V} − 2)/{b}',val(i,'mA'))]
+               ('Güç kaynağından kaç mA çekilir?','What total current is drawn from the power supply?',f'I = ({V} − 2)/{a} + ({V} − 2)/{b}',val(i,'mA'))]
         else:
             re=a+b*c/(b+c);i=V/re*1000;top=[('R',a)];par=[[('R',b)],[('R',c)]]
             name=('Karışık (seri-paralel) devre','Series-parallel circuit')
             q=[('Eşdeğer direnç kaç ohm?','What is the equivalent resistance in ohms?',f'{a} + ({b} ∥ {c})',val(re,'Ω')),
-               ('Pilden toplam kaç mA çekilir?','What total current is drawn from the battery?',f'I = {V} / {num(re)}',val(i,'mA'))]
+               ('Güç kaynağından kaç mA çekilir?','What total current is drawn from the power supply?',f'I = {V} / {num(re)}',val(i,'mA'))]
         key=f'{lv}-{V}-{top}-{par}' if not leds else f'{lv}-{V}-{a}-{b if lv==5 else 0}'
         ok=all(4<=x<=25 for x in leds)
         if lv==5:ok=ok and max(leds)/min(leds)>=2       # parlaklık farkı görülsün
@@ -67,18 +67,23 @@ def _make(n,lv,used):
     return None
 
 def caption(e):
+    """Yalnızca o devrede bulunan elemanlar anlatılır."""
     k={x for x,_ in e['top']}|{x for br in e['par'] for x,_ in br}
-    tr_=[f"🔋 Pil ({e['V']} V DC): Devreye enerji veren doğru akım kaynağıdır.",'🔘 Anahtar: Devreyi açıp kapatır; kapanınca akım geçer.']
-    en=[f"🔋 Battery ({e['V']} V DC): The direct current source that powers the circuit.",'🔘 Switch: Opens or closes the circuit; current flows when it is closed.']
+    tr_=["• Güç kaynağı: Uçları arasında potansiyel farkı oluşturarak kapalı devrede doğru akım (DC) geçmesini sağlar.",
+         '• Anahtar: Devreyi açıp kapatan elemandır. Açıkken akım geçmez, kapalıyken devre tamamlanır.']
+    en=["• Power supply: Creates a potential difference that drives direct current (DC) through a closed circuit.",
+        '• Switch: Opens or closes the circuit. No current flows when it is open; closing it completes the circuit.']
     if 'R' in k:
-        tr_.append('〰️ Direnç: Akımı sınırlar ve gerilimi paylaştırır.');en.append('〰️ Resistor: Limits the current and divides the voltage.')
+        tr_.append('• Direnç: Elektrik akımına karşı zorluk gösteren pasif devre elemanıdır. Birimi ohm (Ω) olup Ohm yasasına uyar: V = I × R.')
+        en.append("• Resistor: A passive component that opposes electric current. It is measured in ohms (Ω) and obeys Ohm's law: V = I × R.")
     if 'L' in k:
-        tr_.append('💡 LED: Akımı ışığa çevirir; yalnızca tek yönde iletir. Akım arttıkça daha parlak yanar.')
-        en.append('💡 LED: Turns current into light and conducts in one direction only. More current means more light.')
-    tr_.append('➰ İletken tel: Elemanları birbirine bağlar ve akıma yol olur.');en.append('➰ Wire: Connects the parts and gives the current a path.')
-    return (f"⚡ Devre #{e['n']}: {e['name'][0]}. İki sorunun cevabı kaç? Yorumlara yaz!\n\nDevre elemanları:\n"+'\n'.join(tr_)+
-            f"\n\n⚡ Circuit #{e['n']}: {e['name'][1]}. Can you answer both questions? Comment below!\n\nComponents:\n"+'\n'.join(en)+
-            '\n\n#elektronik #elektrik #devre #fizik #electronics #circuit #physics #engineering')
+        tr_.append('• LED (ışık yayan diyot): Akımı yalnızca anottan (+) katoda (−) doğru ileten ve iletimdeyken ışık yayan yarı iletken elemandır.')
+        en.append('• LED (light-emitting diode): A semiconductor device that conducts from anode (+) to cathode (−) and emits light while conducting.')
+    tr_.append('• İletken tel: Direnci çok küçük olan ve elemanlar arasında akım yolunu oluşturan bağlantıdır.')
+    en.append('• Conducting wire: A very low-resistance link that provides the current path between components.')
+    return (f"⚡ {e['name'][0]}\n\nDevre elemanları:\n"+'\n'.join(tr_)+
+            f"\n\n⚡ {e['name'][1]}\n\nComponents:\n"+'\n'.join(en)+
+            '\n\n#elektrik #elektronik #devre #fizik #electronics')     # Instagram en çok 5 etikete izin veriyor
 
 # ---------- çizim ----------
 T,B,L=690,1190,170
@@ -182,9 +187,6 @@ def frame(e,t):
                     ca,sa=math.cos(math.radians(ang)),math.sin(math.radians(ang));ln=14+52*b
                     d.line([x+(s+12)*ca,m+(s+12)*sa,x+(s+12+ln)*ca,m+(s+12+ln)*sa],fill=mix(BG,(255,215,90),.35+.65*b),width=int(3+4*b))
             d.text((x-s-14,m-16),'LED',font=F(34),fill=WH,anchor='rm')
-            if t>=(T_A1 if len(leds)>1 and leds[0][4]>0 and x==leds[0][1] and e['lv']==5 else T_A2):
-                d.text((x-s-14,m+24),val(v,'mA'),font=F(28),fill=Y,anchor='rm')
-        sign(d,x+24,m-h+2,True);sign(d,x+24,m+h-2,False)
     # akım: nokta hızı akımla orantılı, yolu birebir izler
     if on:
         for n_,(p,cur) in enumerate(paths):
@@ -213,20 +215,13 @@ def frame(e,t):
     fit(d,540,1232,'Akım yönü: (+) → (−)',32,Y);fit(d,540,1270,'Current direction: (+) → (−)',26,EN,False)
     if t<T_ON:
         fit(d,540,1370,'Anahtar kapanıyor...',46,WH);fit(d,540,1420,'Closing the switch...',32,EN,False)
-    elif T_ON+1<=t<T_A1:
-        left=int(T_A1-t)+1
+    elif T_ON+1<=t<T_END:
+        left=int(T_END-t)+1
         fit(d,540,1350,'Düşünme süresi',40,WH);fit(d,540,1392,'Time to think',28,EN,False)
         fit(d,540,1480,str(left),120,C)
-    for j,(at,(_,_,fm,ans)) in enumerate(zip((T_A1,T_A2),e['q'])):
-        if t>=at:
-            y=1305+j*150;d.rounded_rectangle([90,y,990,y+136],24,fill=(24,36,64),outline=Y,width=3)
-            fit(d,540,y+28,f'Cevap {j+1} · Answer {j+1}',26,EN,False)
-            fit(d,540,y+66,fm,32,WH,True,860);fit(d,540,y+108,ans,40,Y)
-    if t>=T_END:
-        if e['lv']==5:
-            fit(d,540,1630,'Akımı büyük olan LED daha parlak yanar.',34,WH);fit(d,540,1668,'The LED with more current glows brighter.',26,EN,False)
-        else:
-            fit(d,540,1630,'İkisini de bildin mi? Takip et!',40,C);fit(d,540,1672,'Did you get both? Follow for more!',28,EN,False)
+    elif t>=T_END:
+        fit(d,540,1370,'Cevaplarını yorumlara yaz!',48,C);fit(d,540,1425,'Write your answers in the comments!',32,EN,False)
+        fit(d,540,1520,'Takip et',40,Y);fit(d,540,1562,'Follow for more',28,EN,False)
     d.rectangle([0,0,int(1080*t/DUR),10],fill=Y)
     return im
 
@@ -243,9 +238,8 @@ def sound(path):
         add(at,vol*(n*np.exp(-500*t)+.6*np.sin(2*np.pi*2100*t)*np.exp(-350*t)+.5*np.sin(2*np.pi*240*t)*np.exp(-160*t)))
     tick(T_ON,.95);tick(T_ON+.055,.45)
     tone(T_ON+.1,110,4,.035,.5)                    # akım uğultusu
-    for k in (3,2,1):tone(T_A1-k,880,.16,.3,18)    # geri sayım
-    for at in (T_A1,T_A2):
-        for f in (1046,1318,1568):tone(at,f,1.1,.18,3.5)
+    for k in (3,2,1):tone(T_END-k,880,.16,.3,18)   # geri sayım
+    for f in (1046,1318,1568):tone(T_END,f,1.1,.18,3.5)
     with wave.open(path,'wb') as o:
         o.setnchannels(1);o.setsampwidth(2);o.setframerate(sr)
         o.writeframes((np.clip(a,-1,1)*32767).astype('<i2').tobytes())
@@ -265,7 +259,7 @@ body{margin:0;background:var(--b);color:var(--t);font-family:system-ui,sans-seri
 article{background:var(--c);border-radius:14px;padding:10px}video{width:100%;aspect-ratio:9/16;border-radius:8px}button{width:100%;padding:12px;border:0;border-radius:8px;background:#ffcd3c;color:#10182b;font-weight:700}</style></head>
 <body><h1>Devre Reels Paneli</h1><main id="m"></main><script>
 const L=__DATA__;
-for(const v of L){const a=document.createElement('article');a.innerHTML=`<video controls playsinline preload="metadata" src="${v.f}#t=16"></video><p>#${v.n} · ${v.name} · Seviye ${v.lv}</p><button>İndir</button>`;
+for(const v of L){const a=document.createElement('article');a.innerHTML=`<video controls playsinline preload="metadata" src="${v.f}#t=10"></video><p>#${v.n} · ${v.name} · Seviye ${v.lv}</p><button>İndir</button>`;
 a.querySelector('button').onclick=async()=>{const name=v.f.split('/').pop();try{const d=window.claude?.use?await window.claude.use('downloads'):null;
 if(d){await d.save({filename:name,data:await(await fetch(v.f)).blob()})}else{const x=document.createElement('a');x.href=v.f;x.download=name;x.click()}}catch(e){a.querySelector('button').textContent='İndirilemedi, tekrar dene'}};
 m.prepend(a)}</script></body></html>'''
@@ -273,9 +267,12 @@ m.prepend(a)}</script></body></html>'''
 if __name__=='__main__':
     os.makedirs('docs/videos',exist_ok=True)
     L_=json.load(open('docs/videos.json')) if os.path.exists('docs/videos.json') else []
-    for _ in range(int(sys.argv[1]) if len(sys.argv)>1 else 1):
+    # paylaşılmamış eski tasarımlı videolar yeniden üretilir (paylaşılanlara dokunulmaz)
+    posted=max(json.load(open('durum.json')).values()) if os.path.exists('durum.json') else 0
+    keep=[v for v in L_ if v['n']<=posted or v.get('r')==4];old=len(L_)-len(keep);L_=keep
+    for _ in range(old+(int(sys.argv[1]) if len(sys.argv)>1 else 1)):
         e=make(len(L_)+1,{v['key'] for v in L_});render(e)
-        L_.append(dict(n=e['n'],lv=e['lv'],name=e['name'][0],key=e['key'],f=f"videos/devre_{e['n']:03}.mp4",v=2,cap=caption(e)))
+        L_.append(dict(n=e['n'],lv=e['lv'],name=e['name'][0],key=e['key'],f=f"videos/devre_{e['n']:03}.mp4",v=2,r=4,cap=caption(e)))
         json.dump(L_,open('docs/videos.json','w'),ensure_ascii=False)
         items=[{k:v[k] for k in ('n','lv','name','f')} for v in L_ if os.path.exists('docs/'+v['f'])]
         open('docs/index.html','w').write(PAGE.replace('__DATA__',json.dumps(items,ensure_ascii=False).replace('<','\\u003c')))
