@@ -1,6 +1,6 @@
 name: video-uret
 on:
-  schedule: [{cron: "7 6,10,15,18 * * *"}]   # TSİ 09:07, 13:07, 18:07, 21:07
+  schedule: [{cron: "7 9,17 * * *"}]   # TSİ 12:07, 20:07 (günde 2 video)
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: video-uret
