@@ -270,9 +270,19 @@ if __name__=='__main__':
     # paylaşılmamış eski tasarımlı videolar yeniden üretilir (paylaşılanlara dokunulmaz)
     posted=max(json.load(open('durum.json')).values()) if os.path.exists('durum.json') else 0
     keep=[v for v in L_ if v['n']<=posted or v.get('r')==4];old=len(L_)-len(keep);L_=keep
-    for _ in range(old+(int(sys.argv[1]) if len(sys.argv)>1 else 1)):
-        e=make(len(L_)+1,{v['key'] for v in L_});render(e)
-        L_.append(dict(n=e['n'],lv=e['lv'],name=e['name'][0],key=e['key'],f=f"videos/devre_{e['n']:03}.mp4",v=2,r=4,cap=caption(e)))
+    def save():
         json.dump(L_,open('docs/videos.json','w'),ensure_ascii=False)
         items=[{k:v[k] for k in ('n','lv','name','f')} for v in L_ if os.path.exists('docs/'+v['f'])]
         open('docs/index.html','w').write(PAGE.replace('__DATA__',json.dumps(items,ensure_ascii=False).replace('<','\\u003c')))
+    # yalnızca yenilenmesi gereken eski soru videoları üretilir; yeni soru videosu üretilmez
+    for _ in range(old):
+        e=make(len(L_)+1,{v['key'] for v in L_});render(e)
+        L_.append(dict(n=e['n'],lv=e['lv'],name=e['name'][0],key=e['key'],f=f"videos/devre_{e['n']:03}.mp4",v=2,r=4,cap=caption(e)))
+        save()
+    # ardından dersler sıraya eklenir (her ders bir kez)
+    import dersler
+    for k in sorted(dersler.LESSONS):
+        if any(v['key']==f'ders-{k}' for v in L_):continue
+        f=f'videos/ders_{k}.mp4';dersler.render(k,'docs/'+f)
+        L_.append(dict(n=len(L_)+1,lv=k,name=dersler.LESSONS[k]['tr'],key=f'ders-{k}',f=f,v=2,r=4,cap=dersler.caption(k)))
+        save()
