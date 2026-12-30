@@ -20,11 +20,11 @@ def youtube(v):
     ok(requests.put(u,headers={'Content-Type':'video/mp4'},data=open('docs/'+v['f'],'rb').read(),timeout=300))
 
 def instagram(v):
-    g='https://graph.facebook.com/v26.0';tok=E('IG_TOKEN');url=E('PAGE_URL').rstrip('/')+'/'+v['f']
+    g='https://graph.instagram.com';tok=E('IG_TOKEN');url=E('PAGE_URL').rstrip('/')+'/'+v['f']
     for _ in range(30):                       # Pages yayını hazır olana kadar bekle
         if requests.head(url,timeout=30).ok:break
         time.sleep(20)
-    me='17841474967307852'
+    me=ok(requests.get(g+'/me',params={'fields':'user_id','access_token':tok},timeout=60)).json()['user_id']
     c=ok(requests.post(f'{g}/{me}/media',data={'media_type':'REELS','video_url':url,'caption':' '.join(text(v)),'access_token':tok},timeout=60)).json()['id']
     for _ in range(30):
         s=ok(requests.get(f'{g}/{c}',params={'fields':'status_code','access_token':tok},timeout=60)).json()['status_code']
@@ -34,7 +34,7 @@ def instagram(v):
     ok(requests.post(f'{g}/{me}/media_publish',data={'creation_id':c,'access_token':tok},timeout=60))
 
 if sys.argv[1]=='hazirla':                    # sırada 4'ten az video varsa yeni üret, eskileri sil
-    if len(L())-max(S.values())<4:subprocess.run([sys.executable,'gen.py','1'],check=True)
+    if len(L())-min(S.values())<4:subprocess.run([sys.executable,'gen.py','1'],check=True)
     for v in L():
         if v['n']<=min(S.values())-240 and os.path.exists('docs/'+v['f']):os.remove('docs/'+v['f'])
 else:
